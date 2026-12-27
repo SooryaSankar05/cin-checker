@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
+import type { Ref } from 'react'
 import type { Result } from '../rules/checkList.ts'
 import { STATES, TYPES } from '../rules/codes.ts'
 import { shorten } from './shorten.ts'
@@ -49,14 +50,22 @@ function hint({ valid }: Result, example: boolean, marked: boolean): string {
   return `Correct ${marked ? 'the marked part' : 'this line'} in your list. The result updates as you type.`
 }
 
+interface Props {
+  result: Result
+  example?: boolean
+  inCard?: boolean
+  ref?: Ref<HTMLElement>
+}
+
 /** `inCard` is the phone version, which sits under a card that already shows the line and its result. */
-export function Detail({ result, example = false, inCard = false }: { result: Result; example?: boolean; inCard?: boolean }) {
+export function Detail({ result, example = false, inCard = false, ref }: Props) {
   const parts = readParts(result)
   const { valid, number, line } = result
   return (
     <section
+      ref={ref}
       aria-label={example ? 'Example number explained' : `Line ${line} explained`}
-      className={`min-w-0 bg-panel text-white ${inCard ? 'rounded-xl p-[18px]' : 'rounded-2xl p-[18px] min-[821px]:p-[26px]'}`}
+      className={`min-w-0 scroll-my-5 bg-panel text-white ${inCard ? 'rounded-xl p-[18px]' : 'rounded-2xl p-[18px] min-[821px]:p-[26px]'}`}
     >
       {!inCard && (
         <div className="mb-7 flex items-baseline justify-between gap-4">

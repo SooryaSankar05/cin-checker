@@ -1,4 +1,4 @@
-import { useMemo, useState, useSyncExternalStore } from 'react'
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Detail } from './components/Detail.tsx'
 import { Header } from './components/Header.tsx'
 import { PasteBox } from './components/PasteBox.tsx'
@@ -17,9 +17,16 @@ const watchPhone = (update: () => void) => {
 export default function App() {
   const [text, setText] = useState('')
   const [line, setLine] = useState<number>()
+  const panel = useRef<HTMLElement>(null)
   const phone = useSyncExternalStore(watchPhone, () => matchMedia(PHONE).matches, () => false)
   const results = useMemo(() => checkList(text), [text])
   const selected = results.find((r) => r.line === line) ?? results[0]
+
+  const select = (line: number) => {
+    setLine(line)
+    // Only moves the page when the panel is out of sight. On a phone the detail opens in the card instead.
+    panel.current?.scrollIntoView({ block: 'nearest' })
+  }
 
   return (
     <>
@@ -36,14 +43,14 @@ export default function App() {
             </p>
             <div className="mt-6 grid gap-5 min-[961px]:grid-cols-[minmax(0,380fr)_minmax(0,800fr)]">
               <PasteBox text={text} onChange={setText} />
-              {selected ? !phone && <Detail result={selected} /> : <Detail result={EXAMPLE} example />}
+              {selected ? !phone && <Detail ref={panel} result={selected} /> : <Detail result={EXAMPLE} example />}
             </div>
           </div>
         </div>
         <p role="status" className="sr-only">
           {results.length > 0 && summarise(results)}
         </p>
-        {selected && <Results results={results} selected={selected} onSelect={setLine} cards={phone} />}
+        {selected && <Results results={results} selected={selected} onSelect={select} cards={phone} />}
       </main>
     </>
   )
