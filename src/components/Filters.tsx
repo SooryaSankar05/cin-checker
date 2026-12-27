@@ -24,7 +24,7 @@ export function Filters({ results, checking, filter, onFilter, query, onQuery, s
             type="button"
             aria-pressed={name === filter}
             onClick={() => onFilter(name)}
-            className={`min-h-11 rounded-lg border px-[11px] text-[15px] font-medium min-[821px]:px-3.5 ${
+            className={`min-h-11 rounded-lg border px-2.5 text-[15px] font-medium min-[821px]:px-3.5 ${
               name === filter ? 'border-main bg-selected' : 'border-control bg-card'
             }`}
           >

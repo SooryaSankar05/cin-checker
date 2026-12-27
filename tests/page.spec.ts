@@ -112,6 +112,14 @@ test('nothing scrolls sideways from 320 to 1280 pixels', async ({ page }) => {
   }
 })
 
+test('the four filters fit on one row on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.getByRole('button', { name: 'Try an example' }).click()
+  const filters = page.getByRole('group', { name: 'Show' })
+  await expect(filters.getByRole('button')).toHaveCount(4)
+  expect((await filters.boundingBox())!.height).toBe(44)
+})
+
 test('a tapped card stays in place', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'for a phone')
   await page.getByRole('button', { name: 'Try an example' }).click()
