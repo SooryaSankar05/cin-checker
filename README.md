@@ -1,37 +1,56 @@
 # CIN and LLPIN checker
 
-Paste a list of Indian company numbers (CINs) and LLP numbers (LLPINs), one per line. For each line, the page shows what the number means, or exactly what is wrong with it.
+Checks Indian company numbers (CINs) and LLP numbers (LLPINs) in bulk. Paste a list, one number per line, and see what each one means or exactly what is wrong with it.
 
-**Live page:** https://cin-checker-gamma.vercel.app
+**[Open the live page](https://cin-checker-gamma.vercel.app)** · [Rules and sources](docs/rules.md) · [Plan](docs/plan.md)
 
-For a valid CIN it shows whether the company is listed, its type, state and year of incorporation. An LLPIN contains none of these, and the page says so. You can filter and search the results, copy one, or download the whole list as a CSV.
+![The checker on a laptop: a pasted list, the first number explained part by part, and a table of results](docs/images/laptop-light.png)
 
-**It checks how a number is written, not whether the company exists or is active.** It does not contact the MCA register.
+It is made for chartered accountants, company secretaries, lawyers and compliance teams who need to check numbers from clients, contracts and due-diligence lists.
 
-Pasted numbers stay in the browser. There is no server, sign-in or analytics. A number leaves the page only if you click "See record on FileSure".
+> **"Valid" means correctly written, not registered.** The page does not contact the MCA register, so it cannot tell you whether a company exists or is active.
 
-## Setup
+## Features
+
+- **Clear explanations.** Each number is split into labelled parts: listing, state, year, company type and more. The wrong characters are highlighted, with a plain reason.
+- **Forgiving input.** Lower case, spaces, list numbers and labels such as "CIN:" are all accepted.
+- **Tools for long lists.** Filters, search, notes on repeated numbers, and a CSV download that is safe to open in a spreadsheet. Up to 50,000 lines at once.
+- **Private.** Checking happens in the browser. There is no server, sign-in or analytics, and a number leaves the page only if you click "See record on FileSure".
+- **Laptop and phone.** Layouts for both, light and dark themes, and keyboard shortcuts.
+
+| Dark theme, with a wrong number selected | On a phone |
+| --- | --- |
+| <img src="docs/images/laptop-dark.png" alt="The dark theme, with the short registration number of line 5 marked as wrong" width="620"> | <img src="docs/images/phone-light.png" alt="The phone layout, with the first result opened as a card" width="200"> |
+
+## Getting started
 
 You need Node.js 22 (22.12 or newer), 24 or 26.
 
-```
+```bash
+git clone https://github.com/SooryaSankar05/cin-checker.git
+cd cin-checker
 npm install
-npm run dev        # start the page on your computer
-npm test           # test the rules, search and CSV
-npm run test:page  # test the page in a browser (needs Google Chrome)
-npm run build      # make the production files in dist/
-npm run preview    # open the production files
+npm run dev
 ```
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts the page on your computer |
+| `npm test` | Tests the rules, search and CSV |
+| `npm run test:page` | Tests the page in a browser. Needs Google Chrome |
+| `npm run build` | Makes the production files in `dist/` |
+| `npm run preview` | Opens the production files |
 
 To run the page tests on a site that is already online, set `LIVE_URL` to its address.
 
-## Structure
+## Project structure
 
 ```
 ai-chats/                unedited AI chat exports
 design/                  pictures of the target design
 docs/plan.md             the plan
 docs/rules.md            the rules, with a source for each code
+docs/images/             the screenshots in this file
 src/
   rules/                 the checking rules, with no page code
     codes.ts             state and company type tables
@@ -78,7 +97,6 @@ No official government list of the state and company type codes was found. All 5
 
 ## Known limits
 
-- "Valid" means correctly written, not registered.
 - A new state or company type code shows as not valid until it is added to `src/rules/codes.ts`. Daman & Diu may already have one: no `DD` number after 2018 was found.
 - A few older companies have a letter in the industry code, such as `U0111EMH1995PTC093411`. They show as not valid, because the rule is 5 digits. There were 37 in about 1.5 million real entries.
 - At most 50,000 lines are checked at once, and the page says how many were left out. Pasting that many froze the page for about 1 second, and results took about 2 seconds, in Chrome on a Windows laptop. Phones are slower.
