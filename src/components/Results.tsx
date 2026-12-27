@@ -195,7 +195,7 @@ function Table({ results, selected, onSelect }: ListProps) {
 
 function Cards({ results, selected, onSelect }: ListProps) {
   return (
-    <ul className="@container overflow-hidden rounded-2xl border border-line bg-card">
+    <ul className="@container [overflow-anchor:none] overflow-hidden rounded-2xl border border-line bg-card">
       {results.map((result) => {
         const { line, valid, errors, kind, listing, type, state, year, repeats } = result
         const isSelected = line === selected.line

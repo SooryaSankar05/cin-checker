@@ -47,9 +47,13 @@ export default function App() {
   }
 
   const select = (line: number) => {
-    setLine(line)
-    // Only moves the page when the panel is out of sight. On a phone the detail opens in the card instead.
-    panel.current?.scrollIntoView({ block: 'nearest' })
+    const top = () => document.getElementById(`row-${line}`)!.getBoundingClientRect().top
+    const before = top()
+    flushSync(() => setLine(line))
+    // On a phone, keeps the tapped card in place when the detail above it closes
+    if (phone) window.scrollBy(0, top() - before)
+    // On a laptop, only moves the page when the panel is out of sight
+    else panel.current?.scrollIntoView({ block: 'nearest' })
   }
 
   /** Selects a row from the keyboard and moves the focus there. `show` makes the row visible first if needed. */
