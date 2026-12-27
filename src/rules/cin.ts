@@ -84,12 +84,13 @@ export function checkCin(text: string, currentYear: number): Checked {
     from = to
   })
 
-  if (errors.length) return { number: text, valid: false, errors, bad }
+  if (errors.length) return { number: text, valid: false, errors, bad, parts }
   return {
     number: text,
     valid: true,
     errors,
     bad,
+    parts,
     kind: 'Company',
     listing: listing === 'L' ? 'Listed' : 'Unlisted',
     state: STATES[state],

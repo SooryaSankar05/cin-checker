@@ -1,33 +1,50 @@
-import { useState } from 'react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
+import { Detail } from './components/Detail.tsx'
+import { Header } from './components/Header.tsx'
+import { PasteBox } from './components/PasteBox.tsx'
+import { Results, summarise } from './components/Results.tsx'
 import { checkList } from './rules/checkList.ts'
 
-// A bare page to try the rules. Part 2 replaces it.
+const [EXAMPLE] = checkList('L17110MH1973PLC019786')
+
+const PHONE = '(width < 821px)'
+const watchPhone = (update: () => void) => {
+  const query = matchMedia(PHONE)
+  query.addEventListener('change', update)
+  return () => query.removeEventListener('change', update)
+}
+
 export default function App() {
   const [text, setText] = useState('')
+  const [line, setLine] = useState<number>()
+  const phone = useSyncExternalStore(watchPhone, () => matchMedia(PHONE).matches, () => false)
+  const results = useMemo(() => checkList(text), [text])
+  const selected = results.find((r) => r.line === line) ?? results[0]
+
   return (
-    <main className="p-8 text-[#192839]">
-      <h1 className="text-3xl font-semibold">Read any CIN or LLPIN</h1>
-      <label htmlFor="numbers" className="mt-4 block">
-        Your numbers, one per line
-      </label>
-      <textarea
-        id="numbers"
-        rows={12}
-        spellCheck={false}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        className="mt-2 w-full max-w-2xl border p-2 font-mono"
-      />
-      <ul className="mt-4 space-y-2">
-        {checkList(text).map((r) => (
-          <li key={r.line} className="break-words">
-            Line {r.line}: <span className="font-mono">{r.number}</span>.{' '}
-            <strong>{r.valid ? 'Valid' : 'Not valid'}.</strong>{' '}
-            {r.valid ? [r.kind, r.listing, r.type, r.state, r.year].filter(Boolean).join(', ') : r.errors.join(' ')}
-            {r.repeats && ` Same as line ${r.repeats}.`}
-          </li>
-        ))}
-      </ul>
-    </main>
+    <>
+      <Header />
+      <main>
+        <div className="relative isolate border-b border-line bg-band">
+          <div aria-hidden="true" className="plus-grid absolute inset-0 -z-10 max-[820px]:hidden" />
+          <div className="mx-auto max-w-[1320px] px-5 pt-9 pb-10 min-[821px]:px-10">
+            <h1 className="text-[32px]/[1.1] font-semibold tracking-[-0.03em] min-[821px]:text-[44px]/[1.1]">
+              Read any CIN or LLPIN
+            </h1>
+            <p className="mt-3 max-w-[680px] text-lg/[1.5] text-quiet">
+              Paste a list of company and LLP numbers. See what each one means, and exactly what is wrong with the rest.
+            </p>
+            <div className="mt-6 grid gap-5 min-[961px]:grid-cols-[minmax(0,380fr)_minmax(0,800fr)]">
+              <PasteBox text={text} onChange={setText} />
+              {selected ? !phone && <Detail result={selected} /> : <Detail result={EXAMPLE} example />}
+            </div>
+          </div>
+        </div>
+        <p role="status" className="sr-only">
+          {results.length > 0 && summarise(results)}
+        </p>
+        {selected && <Results results={results} selected={selected} onSelect={setLine} cards={phone} />}
+      </main>
+    </>
   )
 }

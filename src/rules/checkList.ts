@@ -9,6 +9,8 @@ export interface Checked {
   errors: string[]
   /** Start and end of each run of bad characters in `number`. The end is not included. */
   bad: [number, number][]
+  /** The six parts of a CIN, or the letters and digits of an LLPIN, even when some are wrong */
+  parts?: string[]
   kind?: 'Company' | 'LLP'
   listing?: 'Listed' | 'Unlisted'
   state?: string

@@ -1,1 +1,57 @@
 @import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@theme {
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+
+  --color-page: #ffffff;
+  --color-band: #faf6fb;
+  --color-plus: #e6d5ea;
+  --color-card: #ffffff;
+  --color-ink: #192839;
+  --color-quiet: #545f6b;
+  --color-line: #e3e6ea;
+  --color-control: #8d97a2;
+  --color-main: #864d94;
+  --color-on-main: #ffffff;
+  --color-selected: #f4eaf6;
+  --color-valid: #17633e;
+  --color-valid-bg: #e5f4ec;
+  --color-wrong: #a3241b;
+  --color-wrong-bg: #fce9e7;
+
+  /* The detail panel is dark in both themes */
+  --color-panel: #192839;
+  --color-panel-quiet: #aeb9c4;
+  --color-panel-control: #66778a;
+  --color-panel-valid: #83d9ac;
+  --color-panel-wrong: #ffb3ac;
+  --color-bar-pink: #d3a0df;
+  --color-bar-grey: #8d9db3;
+}
+
+@layer base {
+  body {
+    @apply bg-page text-ink font-sans antialiased;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-main);
+    outline-offset: 2px;
+  }
+  .bg-panel :focus-visible {
+    outline-color: #ffffff;
+  }
+}
+
+@utility plus-grid {
+  background: var(--color-plus);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M14 20h12M20 14v12' stroke='%23000'/%3E%3C/svg%3E"),
+    linear-gradient(to right, transparent 46%, #000 72%);
+  mask-composite: intersect;
+}

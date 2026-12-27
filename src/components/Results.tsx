@@ -1,0 +1,207 @@
+import { Check, X } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import type { Result } from '../rules/checkList.ts'
+import { Detail } from './Detail.tsx'
+import { shorten } from './shorten.ts'
+
+const PAGE = 50
+const MAX_NUMBER = 40
+
+export function summarise(results: Result[]): string {
+  const total = results.length.toLocaleString('en-IN')
+  const wrong = results.filter((r) => !r.valid).length
+  if (wrong) return `${wrong.toLocaleString('en-IN')} of ${total} ${wrong === 1 ? 'needs' : 'need'} fixing`
+  return results.length === 1 ? 'This number looks right' : `All ${total} look right`
+}
+
+/** The number, with its bad characters highlighted */
+function MarkedNumber({ number, bad }: Result) {
+  const shown = shorten(number, MAX_NUMBER)
+  const pieces: ReactNode[] = []
+  let at = 0
+  for (const [from, to] of bad) {
+    if (from >= shown.length) break
+    pieces.push(
+      shown.slice(at, from),
+      <mark key={from} className="bg-wrong-bg text-wrong underline underline-offset-4">
+        {shown.slice(from, to)}
+      </mark>,
+    )
+    at = to
+  }
+  return (
+    <>
+      {pieces}
+      {shown.slice(at)}
+    </>
+  )
+}
+
+function Badge({ valid }: { valid: boolean }) {
+  const Icon = valid ? Check : X
+  return (
+    <span
+      className={`inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium whitespace-nowrap min-[821px]:text-[15px] ${
+        valid ? 'bg-valid-bg text-valid' : 'bg-wrong-bg text-wrong'
+      }`}
+    >
+      <Icon size={14} />
+      {valid ? 'Valid' : 'Not valid'}
+    </span>
+  )
+}
+
+interface Props {
+  results: Result[]
+  selected: Result
+  onSelect: (line: number) => void
+  cards: boolean
+}
+
+export function Results({ results, selected, onSelect, cards }: Props) {
+  const [limit, setLimit] = useState(PAGE)
+  const shown = results.slice(0, limit)
+  const left = results.length - shown.length
+  const List = cards ? Cards : Table
+  return (
+    <section aria-labelledby="summary" className="mx-auto max-w-[1320px] px-5 py-9 min-[821px]:px-10">
+      <div className="mb-5 flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
+        <h2 id="summary" className="text-2xl font-semibold tracking-tight">
+          {summarise(results)}
+        </h2>
+        <p className="text-[15px] text-quiet">This checks how each number is written, not whether the company is active.</p>
+      </div>
+      <List results={shown} selected={selected} onSelect={onSelect} />
+      {left > 0 && (
+        <div className="mt-5 flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setLimit(limit + PAGE)}
+            className="min-h-11 rounded-lg border border-control bg-card px-4 text-[15px] font-medium"
+          >
+            Show more
+          </button>
+          <p className="text-sm text-quiet">
+            Showing {shown.length.toLocaleString('en-IN')} of {results.length.toLocaleString('en-IN')}
+          </p>
+        </div>
+      )}
+    </section>
+  )
+}
+
+type ListProps = Omit<Props, 'cards'>
+
+const COLUMNS = [
+  ['Line', 'min-[961px]:w-[69px] pl-[18px]'],
+  ['Number', 'min-[961px]:w-[242px]'],
+  ['Result', 'min-[961px]:w-[126px]'],
+  ['Kind', 'min-[961px]:w-[98px]'],
+  ['Listed', 'min-[961px]:w-[94px]'],
+  ['Company type', 'min-[961px]:w-[278px]'],
+  ['State', 'min-[961px]:w-[226px]'],
+  ['Year', 'pr-[18px]'],
+]
+
+function Table({ results, selected, onSelect }: ListProps) {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-line bg-card">
+      <table className="w-full text-left text-sm min-[961px]:text-[15px]">
+        <thead className="bg-band text-sm text-quiet">
+          <tr>
+            {COLUMNS.map(([name, width]) => (
+              <th key={name} scope="col" className={`h-11 pr-2 min-[961px]:pr-3 font-normal ${width}`}>
+                {name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {results.map((result) => {
+            const { line, valid, errors, kind, listing, type, state, year } = result
+            const isSelected = line === selected.line
+            return (
+              // The button in the row gives keyboard and screen reader users the same action
+              <tr
+                key={line}
+                onClick={() => onSelect(line)}
+                className={`cursor-pointer border-t border-line transition-colors duration-150 motion-reduce:transition-none ${
+                  isSelected ? 'bg-selected' : 'hover:bg-band'
+                }`}
+              >
+                <td className="pl-[18px] text-quiet">{line}</td>
+                <td className="pr-2 min-[961px]:pr-3">
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    className="min-h-[53px] min-w-[21.2ch] py-2 text-left font-mono text-sm font-medium wrap-anywhere select-text min-[961px]:text-base"
+                  >
+                    <MarkedNumber {...result} />
+                  </button>
+                </td>
+                <td className="pr-2 min-[961px]:pr-3">
+                  <Badge valid={valid} />
+                </td>
+                {valid ? (
+                  <>
+                    <td className="pr-2 min-[961px]:pr-3">{kind}</td>
+                    <td className="pr-2 min-[961px]:pr-3">{listing ?? 'No'}</td>
+                    <td className="pr-2 min-[961px]:pr-3">{type ?? 'Not in an LLPIN'}</td>
+                    <td className="pr-2 min-[961px]:pr-3">{state ?? 'Not in an LLPIN'}</td>
+                    <td className="pr-[18px]">{year ?? '–'}</td>
+                  </>
+                ) : (
+                  <td colSpan={5} className="py-3 pr-[18px] wrap-anywhere">
+                    {errors.join(' ')}
+                  </td>
+                )}
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function Cards({ results, selected, onSelect }: ListProps) {
+  return (
+    <ul className="@container overflow-hidden rounded-2xl border border-line bg-card">
+      {results.map((result) => {
+        const { line, valid, errors, kind, listing, type, state, year } = result
+        const isSelected = line === selected.line
+        const facts = kind === 'LLP' ? 'LLP' : [`${listing} company`, type, state, year].join(' · ')
+        return (
+          <li
+            key={line}
+            className={`border-line transition-colors duration-150 not-first:border-t motion-reduce:transition-none ${
+              isSelected ? 'bg-selected' : ''
+            }`}
+          >
+            <button
+              type="button"
+              aria-expanded={isSelected}
+              onClick={() => onSelect(line)}
+              className="block w-full px-[18px] py-3.5 text-left -outline-offset-2"
+            >
+              <span className="sr-only">Line {line}: </span>
+              <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                {/* Shrinks a little so that a CIN and its result share one line from 360px wide */}
+                <span className="font-mono text-[clamp(13px,8cqw-12px,16px)] font-medium wrap-anywhere">
+                  <MarkedNumber {...result} />
+                </span>
+                <Badge valid={valid} />
+              </span>
+              <span className="mt-1 block text-[15px]/[1.5] wrap-anywhere">{valid ? facts : errors.join(' ')}</span>
+            </button>
+            {isSelected && (
+              <div className="px-[18px] pb-3.5">
+                <Detail result={result} inCard />
+              </div>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

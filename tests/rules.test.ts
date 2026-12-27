@@ -25,7 +25,7 @@ describe('the lines from the brief', () => {
     ['U46909TS2025PTC194581', company('U46909TS2025PTC194581', 'Unlisted', 'Private', 'Telangana', 2025)],
     ['U65100MP2019PLN049726', company('U65100MP2019PLN049726', 'Unlisted', 'Public (Nidhi)', 'Madhya Pradesh', 2019)],
   ])('%s is valid', (line, expected) => {
-    expect(check(line)).toEqual({ line: 1, pasted: line, ...expected })
+    expect(check(line)).toMatchObject({ line: 1, pasted: line, ...expected })
   })
 
   test.each([
@@ -236,4 +236,11 @@ U62013MH2023PTC411571
     expect(results.filter((r) => !r.valid).map((r) => r.line)).toEqual([5, 6, 7, 9])
     expect(results[7].repeats).toBe(2)
   })
+})
+
+test('the parts of a number are kept, even when one is wrong', () => {
+  expect(check('L85110KA1981PLC01311').parts).toEqual(['L', '85110', 'KA', '1981', 'PLC', '01311'])
+  expect(check('aaw4761').parts).toEqual(['AAW', '4761'])
+  expect(check('AAA-123').parts).toEqual(['AAA', '123'])
+  expect(check('27AAPFU0939F1ZV').parts).toBeUndefined()
 })

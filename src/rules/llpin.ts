@@ -6,7 +6,8 @@ export function looksLikeLlpin(text: string): boolean {
 
 export function checkLlpin(text: string): Checked {
   const number = text.replace(/^([A-Z]+)(\d+)$/, '$1-$2')
-  if (/^[A-Z]{3}\d{4}$/.test(text)) return { number, valid: true, errors: [], bad: [], kind: 'LLP' }
+  const parts = number.includes('-') ? number.split('-') : undefined
+  if (/^[A-Z]{3}\d{4}$/.test(text)) return { number, valid: true, errors: [], bad: [], parts, kind: 'LLP' }
 
   const digits = text.replace(/\D/g, '').length
   const letters = text.length - digits
@@ -19,5 +20,6 @@ export function checkLlpin(text: string): Checked {
     valid: false,
     errors: [`An LLPIN is 3 letters and 4 digits, like AAA-1234. ${problem}`],
     bad: [],
+    parts,
   }
 }
