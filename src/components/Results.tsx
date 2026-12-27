@@ -1,10 +1,9 @@
 import { Check, X } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { Result } from '../rules/checkList.ts'
 import { Detail } from './Detail.tsx'
 import { shorten } from './shorten.ts'
 
-const PAGE = 50
 const MAX_NUMBER = 40
 
 export function summarise(results: Result[]): string {
@@ -51,46 +50,61 @@ function Badge({ valid }: { valid: boolean }) {
   )
 }
 
-interface Props {
+interface ListProps {
   results: Result[]
   selected: Result
   onSelect: (line: number) => void
-  cards: boolean
 }
 
-export function Results({ results, selected, onSelect, cards }: Props) {
-  const [limit, setLimit] = useState(PAGE)
-  const shown = results.slice(0, limit)
-  const left = results.length - shown.length
+interface Props extends Omit<ListProps, 'results'> {
+  all: Result[]
+  /** The part of the list that the filter and search leave */
+  matching: Result[]
+  limit: number
+  onMore: () => void
+  onShowAll: () => void
+  cards: boolean
+  /** The filters, between the summary and the list */
+  children?: ReactNode
+}
+
+const BUTTON = 'min-h-11 rounded-lg border border-control bg-card px-4 text-[15px] font-medium'
+
+export function Results({ all, matching, limit, onMore, onShowAll, selected, onSelect, cards, children }: Props) {
+  const shown = matching.slice(0, limit)
   const List = cards ? Cards : Table
   return (
     <section aria-labelledby="summary" className="mx-auto max-w-[1320px] px-5 py-9 min-[821px]:px-10">
-      <div className="mb-5 flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
+      <div className="mb-3.5 flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
         <h2 id="summary" className="text-2xl font-semibold tracking-tight">
-          {summarise(results)}
+          {summarise(all)}
         </h2>
         <p className="text-[15px] text-quiet">This checks how each number is written, not whether the company is active.</p>
       </div>
-      <List results={shown} selected={selected} onSelect={onSelect} />
-      {left > 0 && (
+      {children}
+      {shown.length ? (
+        <List results={shown} selected={selected} onSelect={onSelect} />
+      ) : (
+        <div className="rounded-2xl border border-line bg-card px-5 py-10 text-center">
+          <p className="mb-4 font-medium">No numbers match</p>
+          <button type="button" onClick={onShowAll} className={BUTTON}>
+            Show all numbers
+          </button>
+        </div>
+      )}
+      {matching.length > shown.length && (
         <div className="mt-5 flex flex-wrap items-center gap-4">
-          <button
-            type="button"
-            onClick={() => setLimit(limit + PAGE)}
-            className="min-h-11 rounded-lg border border-control bg-card px-4 text-[15px] font-medium"
-          >
+          <button type="button" onClick={onMore} className={BUTTON}>
             Show more
           </button>
           <p className="text-sm text-quiet">
-            Showing {shown.length.toLocaleString('en-IN')} of {results.length.toLocaleString('en-IN')}
+            Showing {shown.length.toLocaleString('en-IN')} of {matching.length.toLocaleString('en-IN')}
           </p>
         </div>
       )}
     </section>
   )
 }
-
-type ListProps = Omit<Props, 'cards'>
 
 const COLUMNS = [
   ['Line', 'min-[961px]:w-[69px] pl-[18px]'],
@@ -118,40 +132,42 @@ function Table({ results, selected, onSelect }: ListProps) {
         </thead>
         <tbody>
           {results.map((result) => {
-            const { line, valid, errors, kind, listing, type, state, year } = result
+            const { line, valid, errors, kind, listing, type, state, year, repeats } = result
             const isSelected = line === selected.line
             return (
               // The button in the row gives keyboard and screen reader users the same action
               <tr
                 key={line}
                 onClick={() => onSelect(line)}
-                className={`cursor-pointer border-t border-line transition-colors duration-150 motion-reduce:transition-none ${
+                className={`cursor-pointer border-t align-top border-line transition-colors duration-150 motion-reduce:transition-none ${
                   isSelected ? 'bg-selected' : 'hover:bg-band'
                 }`}
               >
-                <td className="pl-[18px] text-quiet">{line}</td>
+                <td className="py-[15px] pl-[18px] text-quiet">{line}</td>
                 <td className="pr-2 min-[961px]:pr-3">
                   <button
+                    id={`row-${line}`}
                     type="button"
                     aria-pressed={isSelected}
-                    className="min-h-[53px] min-w-[21.2ch] py-2 text-left font-mono text-sm font-medium wrap-anywhere select-text min-[961px]:text-base"
+                    className="min-w-[21.2ch] py-[14.5px] text-left font-mono text-sm/6 font-medium wrap-anywhere select-text min-[961px]:text-base/6"
                   >
                     <MarkedNumber {...result} />
                   </button>
+                  {repeats && <p className="-mt-2 pb-3.5 text-sm text-quiet">Same as line {repeats}</p>}
                 </td>
-                <td className="pr-2 min-[961px]:pr-3">
+                <td className="py-[12.5px] pr-2 min-[961px]:pr-3">
                   <Badge valid={valid} />
                 </td>
                 {valid ? (
                   <>
-                    <td className="pr-2 min-[961px]:pr-3">{kind}</td>
-                    <td className="pr-2 min-[961px]:pr-3">{listing ?? 'No'}</td>
-                    <td className="pr-2 min-[961px]:pr-3">{type ?? 'Not in an LLPIN'}</td>
-                    <td className="pr-2 min-[961px]:pr-3">{state ?? 'Not in an LLPIN'}</td>
-                    <td className="pr-[18px]">{year ?? '–'}</td>
+                    <td className="py-[15px] pr-2 min-[961px]:pr-3">{kind}</td>
+                    <td className="py-[15px] pr-2 min-[961px]:pr-3">{listing ?? 'No'}</td>
+                    <td className="py-[15px] pr-2 min-[961px]:pr-3">{type ?? 'Not in an LLPIN'}</td>
+                    <td className="py-[15px] pr-2 min-[961px]:pr-3">{state ?? 'Not in an LLPIN'}</td>
+                    <td className="py-[15px] pr-[18px]">{year ?? '–'}</td>
                   </>
                 ) : (
-                  <td colSpan={5} className="py-3 pr-[18px] wrap-anywhere">
+                  <td colSpan={5} className="py-[15px] pr-[18px] wrap-anywhere">
                     {errors.join(' ')}
                   </td>
                 )}
@@ -168,7 +184,7 @@ function Cards({ results, selected, onSelect }: ListProps) {
   return (
     <ul className="@container overflow-hidden rounded-2xl border border-line bg-card">
       {results.map((result) => {
-        const { line, valid, errors, kind, listing, type, state, year } = result
+        const { line, valid, errors, kind, listing, type, state, year, repeats } = result
         const isSelected = line === selected.line
         const facts = kind === 'LLP' ? 'LLP' : [`${listing} company`, type, state, year].join(' · ')
         return (
@@ -179,6 +195,7 @@ function Cards({ results, selected, onSelect }: ListProps) {
             }`}
           >
             <button
+              id={`row-${line}`}
               type="button"
               aria-expanded={isSelected}
               onClick={() => onSelect(line)}
@@ -193,6 +210,7 @@ function Cards({ results, selected, onSelect }: ListProps) {
                 <Badge valid={valid} />
               </span>
               <span className="mt-1 block text-[15px]/[1.5] wrap-anywhere">{valid ? facts : errors.join(' ')}</span>
+              {repeats && <span className="block text-right text-sm text-quiet">Same as line {repeats}</span>}
             </button>
             {isSelected && (
               <div className="px-[18px] pb-3.5">

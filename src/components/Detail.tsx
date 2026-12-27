@@ -2,6 +2,7 @@ import { ArrowUpRight } from 'lucide-react'
 import type { Ref } from 'react'
 import type { Result } from '../rules/checkList.ts'
 import { STATES, TYPES } from '../rules/codes.ts'
+import { CopyButton } from './CopyButton.tsx'
 import { shorten } from './shorten.ts'
 
 interface Part {
@@ -106,18 +107,21 @@ export function Detail({ result, example = false, inCard = false, ref }: Props) 
         {hint(result, example, parts.some((part) => part.wrong))}
       </p>
 
-      {valid && (
-        <a
-          href={`https://www.filesure.in/company/x/${number}`}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-[15px] font-medium text-ink"
-        >
-          See record on FileSure
-          <span className="sr-only">(opens in a new tab)</span>
-          <ArrowUpRight size={16} />
-        </a>
-      )}
+      <div className="mt-5 flex flex-wrap gap-2">
+        {valid && (
+          <a
+            href={`https://www.filesure.in/company/x/${number}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-[15px] font-medium text-ink"
+          >
+            See record on FileSure
+            <span className="sr-only">(opens in a new tab)</span>
+            <ArrowUpRight size={16} />
+          </a>
+        )}
+        <CopyButton key={`${line} ${number}`} text={`${number}: ${valid ? 'Valid' : 'Not valid'}. ${sentence(result)}`} />
+      </div>
     </section>
   )
 }

@@ -8,7 +8,19 @@ import { checkList } from '../src/rules/checkList.ts'
 const words = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 const showList = (text: string, cards = false) => {
   const results = checkList(text, 2026)
-  return renderToStaticMarkup(<Results results={results} selected={results[0]} onSelect={() => {}} cards={cards} />)
+  const nothing = () => {}
+  return renderToStaticMarkup(
+    <Results
+      all={results}
+      matching={results}
+      limit={50}
+      onMore={nothing}
+      onShowAll={nothing}
+      selected={results[0]}
+      onSelect={nothing}
+      cards={cards}
+    />,
+  )
 }
 const showDetail = (text: string) => renderToStaticMarkup(<Detail result={checkList(text, 2026)[0]} />)
 
@@ -41,6 +53,7 @@ test('50 rows come first', () => {
   expect(showList(list(50))).not.toContain('Show more')
   const html = showList(list(51))
   expect(html.match(/<tr/g)).toHaveLength(51) // 50 and the heading
+  expect(html).toContain('Same as line 1')
   expect(html).toContain('Show more')
 })
 

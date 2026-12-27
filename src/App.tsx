@@ -1,11 +1,15 @@
-import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { flushSync } from 'react-dom'
 import { Detail } from './components/Detail.tsx'
+import { Filters } from './components/Filters.tsx'
 import { Header } from './components/Header.tsx'
 import { PasteBox } from './components/PasteBox.tsx'
 import { Results, summarise } from './components/Results.tsx'
+import { search, type Filter } from './filter.ts'
 import { checkList } from './rules/checkList.ts'
 
 const [EXAMPLE] = checkList('L17110MH1973PLC019786')
+const PAGE = 50
 
 const PHONE = '(width < 821px)'
 const watchPhone = (update: () => void) => {
@@ -17,16 +21,80 @@ const watchPhone = (update: () => void) => {
 export default function App() {
   const [text, setText] = useState('')
   const [line, setLine] = useState<number>()
+  const [filter, setFilter] = useState<Filter>('All')
+  const [query, setQuery] = useState('')
+  const [limit, setLimit] = useState(PAGE)
   const panel = useRef<HTMLElement>(null)
+  const searchBox = useRef<HTMLInputElement>(null)
   const phone = useSyncExternalStore(watchPhone, () => matchMedia(PHONE).matches, () => false)
   const results = useMemo(() => checkList(text), [text])
-  const selected = results.find((r) => r.line === line) ?? results[0]
+  const matching = useMemo(() => search(results, filter, query), [results, filter, query])
+  const isSelected = (r: { line: number }) => r.line === line
+  const selected = matching.find(isSelected) ?? matching[0] ?? results.find(isSelected) ?? results[0]
+
+  const narrow = (newFilter: Filter, newQuery: string) => {
+    setFilter(newFilter)
+    setQuery(newQuery)
+    setLimit(PAGE)
+  }
+
+  const changeText = (newText: string) => {
+    setText(newText)
+    if (newText.trim()) return
+    setLine(undefined)
+    narrow('All', '')
+  }
 
   const select = (line: number) => {
     setLine(line)
     // Only moves the page when the panel is out of sight. On a phone the detail opens in the card instead.
     panel.current?.scrollIntoView({ block: 'nearest' })
   }
+
+  /** Selects a row from the keyboard and moves the focus there. `show` makes the row visible first if needed. */
+  const goTo = (line: number, show?: () => void) => {
+    flushSync(() => {
+      show?.()
+      setLine(line)
+    })
+    document.getElementById(`row-${line}`)?.focus()
+  }
+
+  const goToFirstProblem = () => {
+    const problem = results.find((r) => !r.valid)
+    if (!problem) return
+    const shown = matching.slice(0, limit).includes(problem)
+    goTo(problem.line, shown ? undefined : () => narrow('Not valid', ''))
+  }
+
+  const moveRow = (step: 1 | -1, fromSearch: boolean) => {
+    const index = matching.indexOf(selected) + (fromSearch ? 0 : step)
+    const next = matching[index]
+    if (next) goTo(next.line, index < limit ? undefined : () => setLimit(limit + PAGE))
+  }
+
+  // Runs after every render, so the shortcuts always see the current list
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement
+      if (e.isComposing || !results.length || target.closest('dialog')) return
+      const inSearch = target === searchBox.current
+      const typing = target.matches('textarea, input')
+      const plainKey = !e.ctrlKey && !e.metaKey && !e.altKey
+
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) goToFirstProblem()
+      else if (e.key === '/' && plainKey && !typing) searchBox.current?.focus()
+      else if (e.key === 'ArrowDown' && plainKey && !e.shiftKey && (!typing || inSearch)) moveRow(1, inSearch)
+      else if (e.key === 'ArrowUp' && plainKey && !e.shiftKey && !typing) moveRow(-1, false)
+      else if (e.key === 'Escape' && query) narrow(filter, '')
+      else return
+      e.preventDefault()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  })
+
+  const narrowed = filter !== 'All' || query.trim() !== ''
 
   return (
     <>
@@ -42,15 +110,39 @@ export default function App() {
               Paste a list of company and LLP numbers. See what each one means, and exactly what is wrong with the rest.
             </p>
             <div className="mt-6 grid gap-5 min-[961px]:grid-cols-[minmax(0,380fr)_minmax(0,800fr)]">
-              <PasteBox text={text} onChange={setText} />
+              <PasteBox text={text} onChange={changeText} />
               {selected ? !phone && <Detail ref={panel} result={selected} /> : <Detail result={EXAMPLE} example />}
             </div>
           </div>
         </div>
         <p role="status" className="sr-only">
           {results.length > 0 && summarise(results)}
+          {narrowed && `. ${matching.length.toLocaleString('en-IN')} shown`}
         </p>
-        {selected && <Results results={results} selected={selected} onSelect={select} cards={phone} />}
+        {selected && (
+          <Results
+            all={results}
+            matching={matching}
+            limit={limit}
+            onMore={() => setLimit(limit + PAGE)}
+            onShowAll={() => {
+              narrow('All', '')
+              searchBox.current?.focus()
+            }}
+            selected={selected}
+            onSelect={select}
+            cards={phone}
+          >
+            <Filters
+              results={results}
+              filter={filter}
+              onFilter={(name) => narrow(name, query)}
+              query={query}
+              onQuery={(words) => narrow(filter, words)}
+              searchRef={searchBox}
+            />
+          </Results>
+        )}
       </main>
     </>
   )
