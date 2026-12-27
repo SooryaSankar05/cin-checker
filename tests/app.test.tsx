@@ -12,6 +12,8 @@ const showList = (text: string, cards = false) => {
   return renderToStaticMarkup(
     <Results
       all={results}
+      checking={0}
+      unchecked={0}
       matching={results}
       limit={50}
       onMore={nothing}

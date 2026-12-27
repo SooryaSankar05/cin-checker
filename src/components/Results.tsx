@@ -1,10 +1,13 @@
 import { Check, X } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { LIMIT } from '../useCheckedList.ts'
 import type { Result } from '../rules/checkList.ts'
 import { Detail } from './Detail.tsx'
 import { shorten } from './shorten.ts'
 
 const MAX_NUMBER = 40
+
+export const checkingMessage = (lines: number) => `Checking ${lines.toLocaleString('en-IN')} lines…`
 
 export function summarise(results: Result[]): string {
   const total = results.length.toLocaleString('en-IN')
@@ -58,6 +61,10 @@ interface ListProps {
 
 interface Props extends Omit<ListProps, 'results'> {
   all: Result[]
+  /** How many lines are being checked, or 0 */
+  checking: number
+  /** How many numbers are over the limit */
+  unchecked: number
   /** The part of the list that the filter and search leave */
   matching: Result[]
   limit: number
@@ -70,17 +77,23 @@ interface Props extends Omit<ListProps, 'results'> {
 
 const BUTTON = 'min-h-11 rounded-lg border border-control bg-card px-4 text-[15px] font-medium'
 
-export function Results({ all, matching, limit, onMore, onShowAll, selected, onSelect, cards, children }: Props) {
+export function Results({ all, checking, unchecked, matching, limit, onMore, onShowAll, selected, onSelect, cards, children }: Props) {
   const shown = matching.slice(0, limit)
   const List = cards ? Cards : Table
   return (
     <section aria-labelledby="summary" className="mx-auto max-w-[1320px] px-5 py-9 min-[821px]:px-10">
       <div className="mb-3.5 flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
         <h2 id="summary" className="text-2xl font-semibold tracking-tight">
-          {summarise(all)}
+          {checking ? checkingMessage(checking) : summarise(all)}
         </h2>
         <p className="text-[15px] text-quiet">This checks how each number is written, not whether the company is active.</p>
       </div>
+      {unchecked > 0 && (
+        <p role="alert" className="mb-3.5 rounded-lg bg-wrong-bg px-4 py-3 text-[15px] text-wrong">
+          The limit is {LIMIT.toLocaleString('en-IN')} lines. {unchecked.toLocaleString('en-IN')} more{' '}
+          {unchecked === 1 ? 'line was' : 'lines were'} not checked.
+        </p>
+      )}
       {children}
       {shown.length ? (
         <List results={shown} selected={selected} onSelect={onSelect} />

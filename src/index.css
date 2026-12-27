@@ -22,14 +22,35 @@
   --color-wrong: #a3241b;
   --color-wrong-bg: #fce9e7;
 
-  /* The detail panel is dark in both themes */
+  /* The detail panel is dark in both themes, so its text colours stay the same */
   --color-panel: #192839;
+  --color-panel-ink: #192839;
   --color-panel-quiet: #aeb9c4;
   --color-panel-control: #66778a;
   --color-panel-valid: #83d9ac;
   --color-panel-wrong: #ffb3ac;
   --color-bar-pink: #d3a0df;
   --color-bar-grey: #8d9db3;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-page: #0f1822;
+  --color-band: #131f2b;
+  --color-plus: #2c3546;
+  --color-card: #172431;
+  --color-ink: #f1f4f7;
+  --color-quiet: #aeb9c4;
+  --color-line: #2a3947;
+  --color-control: #66778a;
+  --color-main: #d3a0df;
+  --color-on-main: #1d1022;
+  --color-selected: #33283f;
+  --color-valid: #83d9ac;
+  --color-valid-bg: #153a2b;
+  --color-wrong: #ffaba3;
+  --color-wrong-bg: #47211f;
+  --color-panel: #1e2f41;
 }
 
 @layer base {

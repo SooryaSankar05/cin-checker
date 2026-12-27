@@ -113,7 +113,7 @@ export function Detail({ result, example = false, inCard = false, ref }: Props) 
             href={`https://www.filesure.in/company/x/${number}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-[15px] font-medium text-ink"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-[15px] font-medium text-panel-ink"
           >
             See record on FileSure
             <span className="sr-only">(opens in a new tab)</span>

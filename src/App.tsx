@@ -4,9 +4,10 @@ import { Detail } from './components/Detail.tsx'
 import { Filters } from './components/Filters.tsx'
 import { Header } from './components/Header.tsx'
 import { PasteBox } from './components/PasteBox.tsx'
-import { Results, summarise } from './components/Results.tsx'
+import { checkingMessage, Results, summarise } from './components/Results.tsx'
 import { search, type Filter } from './filter.ts'
 import { checkList } from './rules/checkList.ts'
+import { useCheckedList } from './useCheckedList.ts'
 
 const [EXAMPLE] = checkList('L17110MH1973PLC019786')
 const PAGE = 50
@@ -27,7 +28,7 @@ export default function App() {
   const panel = useRef<HTMLElement>(null)
   const searchBox = useRef<HTMLInputElement>(null)
   const phone = useSyncExternalStore(watchPhone, () => matchMedia(PHONE).matches, () => false)
-  const results = useMemo(() => checkList(text), [text])
+  const { results, checking, unchecked } = useCheckedList(text)
   const matching = useMemo(() => search(results, filter, query), [results, filter, query])
   const isSelected = (r: { line: number }) => r.line === line
   const selected = matching.find(isSelected) ?? matching[0] ?? results.find(isSelected) ?? results[0]
@@ -116,11 +117,18 @@ export default function App() {
           </div>
         </div>
         <p role="status" className="sr-only">
-          {results.length > 0 && summarise(results)}
-          {narrowed && `. ${matching.length.toLocaleString('en-IN')} shown`}
+          {checking ? checkingMessage(checking) : results.length > 0 && summarise(results)}
+          {!checking && narrowed && `. ${matching.length.toLocaleString('en-IN')} shown`}
         </p>
+        {!selected && checking > 0 && (
+          <p className="mx-auto max-w-[1320px] px-5 py-9 text-2xl font-semibold tracking-tight min-[821px]:px-10">
+            {checkingMessage(checking)}
+          </p>
+        )}
         {selected && (
           <Results
+            checking={checking}
+            unchecked={unchecked}
             all={results}
             matching={matching}
             limit={limit}
@@ -134,6 +142,7 @@ export default function App() {
             cards={phone}
           >
             <Filters
+              checking={checking > 0}
               results={results}
               filter={filter}
               onFilter={(name) => narrow(name, query)}

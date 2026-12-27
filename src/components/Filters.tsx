@@ -6,6 +6,7 @@ import type { Result } from '../rules/checkList.ts'
 
 interface Props {
   results: Result[]
+  checking: boolean
   filter: Filter
   onFilter: (filter: Filter) => void
   query: string
@@ -13,7 +14,7 @@ interface Props {
   searchRef: Ref<HTMLInputElement>
 }
 
-export function Filters({ results, filter, onFilter, query, onQuery, searchRef }: Props) {
+export function Filters({ results, checking, filter, onFilter, query, onQuery, searchRef }: Props) {
   return (
     <div className="mb-3.5 flex flex-wrap gap-2.5">
       <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5">
@@ -56,8 +57,10 @@ export function Filters({ results, filter, onFilter, query, onQuery, searchRef }
       </div>
       <button
         type="button"
+        // Not while a changed list is being checked, or the file would hold the old one
+        disabled={checking}
         onClick={() => downloadCsv(results)}
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-main px-4 text-[15px] font-medium text-on-main"
+        className="inline-flex disabled:cursor-default disabled:opacity-60 min-h-11 items-center gap-2 rounded-lg bg-main px-4 text-[15px] font-medium text-on-main"
       >
         <ArrowDownToLine size={18} />
         Download CSV

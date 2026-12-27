@@ -1,5 +1,5 @@
-import { Keyboard } from 'lucide-react'
-import { useRef } from 'react'
+import { Keyboard, Moon } from 'lucide-react'
+import { useRef, useState } from 'react'
 
 const SHORTCUTS = [
   ['/', 'Go to search'],
@@ -10,19 +10,44 @@ const SHORTCUTS = [
 
 export function Header() {
   const dialog = useRef<HTMLDialogElement>(null)
+  // index.html sets the remembered theme before the page is drawn
+  const [dark, setDark] = useState(() => typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark')
+
+  const changeTheme = () => {
+    const theme = dark ? 'light' : 'dark'
+    setDark(!dark)
+    document.documentElement.dataset.theme = theme
+    try {
+      localStorage.setItem('theme', theme)
+    } catch {
+      // The browser blocks storage, so the choice lasts until the page is closed
+    }
+  }
+
   return (
     <header className="border-b border-line">
       <div className="mx-auto flex h-15 max-w-[1320px] items-center justify-between px-5 min-[821px]:px-10">
         <span className="text-lg font-semibold text-main">FileSure</span>
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          onClick={() => dialog.current?.showModal()}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-[15px] font-medium max-[820px]:hidden"
-        >
-          <Keyboard size={18} />
-          Shortcuts
-        </button>
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => dialog.current?.showModal()}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-[15px] font-medium max-[820px]:hidden"
+          >
+            <Keyboard size={18} />
+            Shortcuts
+          </button>
+          <button
+            type="button"
+            aria-label="Dark theme"
+            aria-pressed={dark}
+            onClick={changeTheme}
+            className="grid size-11 place-items-center rounded-lg border border-control bg-card"
+          >
+            <Moon size={18} />
+          </button>
+        </div>
       </div>
       <dialog
         ref={dialog}
