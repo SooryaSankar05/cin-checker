@@ -55,11 +55,12 @@ interface Props {
   result: Result
   example?: boolean
   inCard?: boolean
+  onEdit?: (line: number) => void
   ref?: Ref<HTMLElement>
 }
 
 /** `inCard` is the phone version, which sits under a card that already shows the line and its result. */
-export function Detail({ result, example = false, inCard = false, ref }: Props) {
+export function Detail({ result, example = false, inCard = false, onEdit, ref }: Props) {
   const parts = readParts(result)
   const { valid, number, line } = result
   return (
@@ -119,6 +120,15 @@ export function Detail({ result, example = false, inCard = false, ref }: Props) 
             <span className="sr-only">(opens in a new tab)</span>
             <ArrowUpRight size={16} />
           </a>
+        )}
+        {!valid && onEdit && (
+          <button
+            type="button"
+            onClick={() => onEdit(line)}
+            className="min-h-11 rounded-lg bg-white px-4 text-[15px] font-medium text-panel-ink"
+          >
+            Edit line {line}
+          </button>
         )}
         <CopyButton key={`${line} ${number}`} text={`${number}: ${valid ? 'Valid' : 'Not valid'}. ${sentence(result)}`} />
       </div>

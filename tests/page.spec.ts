@@ -120,6 +120,31 @@ test('the four filters fit on one row on a phone', async ({ page }) => {
   expect((await filters.boundingBox())!.height).toBe(44)
 })
 
+test('edit a wrong line from its explanation', async ({ page, isMobile }) => {
+  const lines = Array.from({ length: 40 }, (_, i) => `AAW-${4001 + i}`)
+  lines[0] = 'not a number '.repeat(20) // wraps over many rows, so the box cannot rely on row height
+  lines[29] = '  L1711OMH1973PLC019786 '
+  await box(page).fill(lines.join('\n'))
+  await page.getByRole('button', { name: 'Not valid 2' }).click()
+  await row(page, 30).click()
+  await page.getByRole('button', { name: 'Edit line 30' }).click()
+
+  await expect(box(page)).toBeFocused()
+  await expect(box(page)).toBeInViewport()
+  const chosen = () => box(page).evaluate((b: HTMLTextAreaElement) => b.value.slice(b.selectionStart, b.selectionEnd))
+  expect(await chosen()).toBe('L1711OMH1973PLC019786')
+  // Line 30 is in sight: 10 rows and the 12px padding are below it, and the box shows at most 180px
+  const below = await box(page).evaluate((b) => b.scrollHeight - b.clientHeight - b.scrollTop)
+  expect(below).toBeLessThanOrEqual(10 * 25.6 + 12)
+  expect(below).toBeGreaterThan(11 * 25.6 + 12 - 180)
+
+  await page.keyboard.type('L17110MH1973PLC019786')
+  await expect(box(page)).toHaveValue(/\n {2}L17110MH1973PLC019786 \n/)
+  await expect(summary(page)).toHaveText('1 of 40 needs fixing')
+  await expect(page.getByRole('button', { name: 'Edit line 30' })).toHaveCount(0)
+  if (!isMobile) await expect(page.getByRole('region', { name: 'Line 30 explained' })).toContainText('A listed company in Maharashtra')
+})
+
 test('a tapped card stays in place', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'for a phone')
   await page.getByRole('button', { name: 'Try an example' }).click()

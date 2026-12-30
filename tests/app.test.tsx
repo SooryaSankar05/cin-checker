@@ -20,6 +20,7 @@ const showList = (text: string, cards = false) => {
       onShowAll={nothing}
       selected={results[0]}
       onSelect={nothing}
+      onEdit={nothing}
       cards={cards}
     />,
   )

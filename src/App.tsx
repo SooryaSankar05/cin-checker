@@ -22,20 +22,25 @@ const watchPhone = (update: () => void) => {
 export default function App() {
   const [text, setText] = useState('')
   const [line, setLine] = useState<number>()
+  const [editing, setEditing] = useState(false)
   const [filter, setFilter] = useState<Filter>('All')
   const [query, setQuery] = useState('')
   const [limit, setLimit] = useState(PAGE)
   const panel = useRef<HTMLElement>(null)
   const searchBox = useRef<HTMLInputElement>(null)
+  const pasteBox = useRef<HTMLTextAreaElement>(null)
   const phone = useSyncExternalStore(watchPhone, () => matchMedia(PHONE).matches, () => false)
   const { results, checking, unchecked } = useCheckedList(text)
   const matching = useMemo(() => search(results, filter, query), [results, filter, query])
   const isSelected = (r: { line: number }) => r.line === line
-  const selected = matching.find(isSelected) ?? matching[0] ?? results.find(isSelected) ?? results[0]
+  // A line being corrected stays in the panel, even when the filter no longer matches it
+  const edited = editing ? results.find(isSelected) : undefined
+  const selected = edited ?? matching.find(isSelected) ?? matching[0] ?? results.find(isSelected) ?? results[0]
 
   const narrow = (newFilter: Filter, newQuery: string) => {
     setFilter(newFilter)
     setQuery(newQuery)
+    setEditing(false)
     setLimit(PAGE)
   }
 
@@ -54,6 +59,28 @@ export default function App() {
     if (phone) window.scrollBy(0, top() - before)
     // On a laptop, only moves the page when the panel is out of sight
     else panel.current?.scrollIntoView({ block: 'nearest' })
+  }
+
+  /** Selects a line's number in the paste box, ready to correct */
+  const edit = (line: number) => {
+    setLine(line)
+    setEditing(true)
+    const box = pasteBox.current!
+    const lines = box.value.split('\n')
+    const number = lines[line - 1] ?? ''
+    const before = lines.slice(0, line - 1).reduce((total, l) => total + l.length + 1, 0)
+    const start = before + number.length - number.trimStart().length
+    // Browsers do not reliably scroll to a selection. A copy that ends at the number shows how far down it is.
+    const copy = box.cloneNode() as HTMLTextAreaElement
+    copy.style.cssText = 'height: 0; min-height: 0'
+    copy.value = box.value.slice(0, start)
+    box.after(copy)
+    const depth = copy.scrollHeight
+    copy.remove()
+    box.scrollTop = depth - box.clientHeight / 2
+    box.setSelectionRange(start, start + number.trim().length)
+    box.focus()
+    box.scrollIntoView({ block: 'nearest' })
   }
 
   /** Selects a row from the keyboard and moves the focus there. `show` makes the row visible first if needed. */
@@ -115,8 +142,8 @@ export default function App() {
               Paste a list of company and LLP numbers. See what each one means, and exactly what is wrong with the rest.
             </p>
             <div className="mt-6 grid gap-5 min-[961px]:grid-cols-[minmax(0,380fr)_minmax(0,800fr)]">
-              <PasteBox text={text} onChange={changeText} />
-              {selected ? !phone && <Detail ref={panel} result={selected} /> : <Detail result={EXAMPLE} example />}
+              <PasteBox ref={pasteBox} text={text} onChange={changeText} />
+              {selected ? !phone && <Detail ref={panel} result={selected} onEdit={edit} /> : <Detail result={EXAMPLE} example />}
             </div>
           </div>
         </div>
@@ -143,6 +170,7 @@ export default function App() {
             }}
             selected={selected}
             onSelect={select}
+            onEdit={edit}
             cards={phone}
           >
             <Filters

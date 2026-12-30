@@ -57,6 +57,7 @@ interface ListProps {
   results: Result[]
   selected: Result
   onSelect: (line: number) => void
+  onEdit: (line: number) => void
 }
 
 interface Props extends Omit<ListProps, 'results'> {
@@ -77,7 +78,7 @@ interface Props extends Omit<ListProps, 'results'> {
 
 const BUTTON = 'min-h-11 rounded-lg border border-control bg-card px-4 text-[15px] font-medium'
 
-export function Results({ all, checking, unchecked, matching, limit, onMore, onShowAll, selected, onSelect, cards, children }: Props) {
+export function Results({ all, checking, unchecked, matching, limit, onMore, onShowAll, selected, onSelect, onEdit, cards, children }: Props) {
   const shown = matching.slice(0, limit)
   const List = cards ? Cards : Table
   return (
@@ -96,7 +97,7 @@ export function Results({ all, checking, unchecked, matching, limit, onMore, onS
       )}
       {children}
       {shown.length ? (
-        <List results={shown} selected={selected} onSelect={onSelect} />
+        <List results={shown} selected={selected} onSelect={onSelect} onEdit={onEdit} />
       ) : (
         <div className="rounded-2xl border border-line bg-card px-5 py-10 text-center">
           <p className="mb-4 font-medium">No numbers match</p>
@@ -193,7 +194,7 @@ function Table({ results, selected, onSelect }: ListProps) {
   )
 }
 
-function Cards({ results, selected, onSelect }: ListProps) {
+function Cards({ results, selected, onSelect, onEdit }: ListProps) {
   return (
     <ul className="@container [overflow-anchor:none] overflow-hidden rounded-2xl border border-line bg-card">
       {results.map((result) => {
@@ -227,7 +228,7 @@ function Cards({ results, selected, onSelect }: ListProps) {
             </button>
             {isSelected && (
               <div className="px-[18px] pb-3.5">
-                <Detail result={result} inCard />
+                <Detail result={result} inCard onEdit={onEdit} />
               </div>
             )}
           </li>
